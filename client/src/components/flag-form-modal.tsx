@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from 'react'
+import { useState, useMemo } from 'react'
 import type { FeatureFlag, CreateFlagInput, Environment, FlagType } from '@shared/types'
 import {
   Dialog,
@@ -71,36 +71,7 @@ export function FlagFormModal({
   const [formData, setFormData] = useState<CreateFlagInput>(initialData)
   const [tagsInput, setTagsInput] = useState(initialTags)
 
-  useEffect(() => {
-    if (open) {
-      setFormData(initialData)
-      setTagsInput(initialTags)
-    }
-  }, [open, initialData, initialTags])
-
   const handleOpenChange = (newOpen: boolean) => {
-    if (!newOpen) {
-      // Reset form when closing
-      setFormData(emptyFormData)
-      setTagsInput('')
-    } else if (flag) {
-      // Set form data when opening with a flag
-      setFormData({
-        name: flag.name,
-        description: flag.description,
-        enabled: flag.enabled,
-        environment: flag.environment,
-        type: flag.type,
-        rolloutPercentage: flag.rolloutPercentage,
-        owner: flag.owner,
-        tags: flag.tags,
-        expiresAt: flag.expiresAt,
-      })
-      setTagsInput(flag.tags.join(', '))
-    } else {
-      setFormData(emptyFormData)
-      setTagsInput('')
-    }
     onOpenChange(newOpen)
   }
 
