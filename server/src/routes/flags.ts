@@ -2,15 +2,35 @@ import { Router } from 'express'
 import { getAllFlags, getFlagById, createFlag, updateFlag, deleteFlag } from '../services/flags.js'
 import { createFlagSchema, updateFlagSchema } from '../middleware/validation.js'
 import { NotFoundError } from '../middleware/error.js'
+import type { Environment, FlagFilters, FlagType } from '../../../shared/types.js'
 
 export const flagsRouter = Router()
 
 // GET /api/flags - List all flags
-// TODO (Workshop): Add query params for filtering
-// e.g., ?environment=production&enabled=true&type=release
-flagsRouter.get('/', async (_req, res, next) => {
+// Supports query params: ?environment=production&enabled=true&type=release&owner=team-a&name=my-flag
+flagsRouter.get('/', async (req, res, next) => {
   try {
-    const flags = await getAllFlags()
+    const { environment, enabled, type, owner, name } = req.query
+
+    const filters: FlagFilters = {}
+
+    if (typeof environment === 'string' && environment) {
+      filters.environment = environment as Environment
+    }
+    if (typeof enabled === 'string') {
+      filters.enabled = enabled === 'true'
+    }
+    if (typeof type === 'string' && type) {
+      filters.type = type as FlagType
+    }
+    if (typeof owner === 'string' && owner) {
+      filters.owner = owner
+    }
+    if (typeof name === 'string' && name) {
+      filters.name = name
+    }
+
+    const flags = await getAllFlags(filters)
     res.json(flags)
   } catch (error) {
     next(error)

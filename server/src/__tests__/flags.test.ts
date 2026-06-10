@@ -51,6 +51,68 @@ describe('Flag Service', () => {
       expect(flags).toHaveLength(1)
       expect(flags[0].name).toBe('test-flag')
     })
+
+    describe('filtering', () => {
+      beforeEach(async () => {
+        await createFlag({ ...validFlagInput, name: 'flag-dev-release', environment: 'development', type: 'release', enabled: true, owner: 'team-alpha' })
+        await createFlag({ ...validFlagInput, name: 'flag-staging-experiment', environment: 'staging', type: 'experiment', enabled: false, owner: 'team-beta' })
+        await createFlag({ ...validFlagInput, name: 'flag-prod-release', environment: 'production', type: 'release', enabled: true, owner: 'team-alpha' })
+        await createFlag({ ...validFlagInput, name: 'flag-prod-permission', environment: 'production', type: 'permission', enabled: false, owner: 'team-gamma' })
+      })
+
+      it('filters by environment', async () => {
+        const flags = await getAllFlags({ environment: 'production' })
+        expect(flags).toHaveLength(2)
+        expect(flags.every(f => f.environment === 'production')).toBe(true)
+      })
+
+      it('filters by enabled status', async () => {
+        const enabled = await getAllFlags({ enabled: true })
+        expect(enabled.every(f => f.enabled === true)).toBe(true)
+
+        const disabled = await getAllFlags({ enabled: false })
+        expect(disabled.every(f => f.enabled === false)).toBe(true)
+      })
+
+      it('filters by type', async () => {
+        const flags = await getAllFlags({ type: 'release' })
+        expect(flags).toHaveLength(2)
+        expect(flags.every(f => f.type === 'release')).toBe(true)
+      })
+
+      it('filters by owner (partial match)', async () => {
+        const flags = await getAllFlags({ owner: 'alpha' })
+        expect(flags).toHaveLength(2)
+        expect(flags.every(f => f.owner.toLowerCase().includes('alpha'))).toBe(true)
+      })
+
+      it('filters by name (partial match, case-insensitive)', async () => {
+        const flags = await getAllFlags({ name: 'PROD' })
+        expect(flags).toHaveLength(2)
+        expect(flags.every(f => f.name.toLowerCase().includes('prod'))).toBe(true)
+      })
+
+      it('applies multiple filters with AND logic', async () => {
+        const flags = await getAllFlags({ environment: 'production', enabled: true })
+        expect(flags).toHaveLength(1)
+        expect(flags[0].name).toBe('flag-prod-release')
+      })
+
+      it('returns empty array when no flags match filters', async () => {
+        const flags = await getAllFlags({ environment: 'staging', type: 'permission' })
+        expect(flags).toEqual([])
+      })
+
+      it('returns all flags when no filters are provided', async () => {
+        const flags = await getAllFlags()
+        expect(flags).toHaveLength(4)
+      })
+
+      it('returns all flags when empty filters object is provided', async () => {
+        const flags = await getAllFlags({})
+        expect(flags).toHaveLength(4)
+      })
+    })
   })
 
   describe('createFlag', () => {
